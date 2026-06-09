@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glint — Glossy App Icon Generator</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --panel: rgba(255, 255, 255, 0.04);
+    --panel-border: rgba(255, 255, 255, 0.09);
+    --text: #f4f5f7;
+    --muted: #9aa0ab;
+    --accent: #6c8cff;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1100px 700px at 12% -10%, rgba(108, 140, 255, 0.18), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, rgba(255, 110, 180, 0.14), transparent 55%),
+      radial-gradient(800px 800px at 50% 120%, rgba(60, 230, 200, 0.10), transparent 60%),
+      var(--bg);
+    min-height: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  header.top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .brandmark {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(160deg, #8aa0ff, #6c8cff 45%, #3a57d8);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(108,140,255,.4);
+    position: relative;
+  }
+  .brandmark::after {
+    content: ""; position: absolute; inset: 0; border-radius: 9px;
+    background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 52%);
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em; font-weight: 650; }
+  .tagline { color: var(--muted); font-size: 14px; margin: 4px 0 36px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 28px;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+  }
+
+  .icon-shell {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    display: grid;
+    place-items: center;
+  }
+  .icon-shell svg {
+    width: 256px; height: 256px;
+    filter: drop-shadow(0 26px 40px rgba(0,0,0,0.5));
+    transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .icon-shell:hover svg { transform: translateY(-4px) scale(1.015); }
+
+  .name-echo {
+    margin-top: 22px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .name-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  /* size previews */
+  .sizes {
+    margin-top: 30px;
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+  }
+  .sizes .s { display: grid; place-items: center; gap: 7px; }
+  .sizes .s span { color: var(--muted); font-size: 11px; }
+  .sizes svg { display: block; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4)); }
+
+  /* controls */
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 22px;
+    backdrop-filter: blur(8px);
+  }
+  label.field { display: block; margin-bottom: 18px; }
+  label.field .lbl {
+    display: block; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); margin-bottom: 8px;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    font-size: 16px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(108,140,255,0.25);
+  }
+
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    gap: 6px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.10);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 9px 6px; border-radius: 9px; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: .15s;
+  }
+  .seg button.active { background: rgba(255,255,255,0.10); color: var(--text); }
+  .seg button:hover:not(.active) { color: var(--text); }
+
+  .row-btns { display: flex; gap: 10px; margin-top: 6px; }
+  .btn {
+    flex: 1;
+    border: 0;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 13px 14px;
+    border-radius: 12px;
+    transition: transform .12s, filter .2s, background .2s;
+  }
+  .btn:active { transform: translateY(1px) scale(.99); }
+  .btn.primary {
+    color: #fff;
+    background: linear-gradient(160deg, #7e9bff, #5d7bf6 50%, #3a57d8);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 10px 24px rgba(74,103,214,.45);
+  }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost {
+    color: var(--text);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .btn.ghost:hover { background: rgba(255,255,255,0.12); }
+
+  /* palette swatches */
+  .palettes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .palettes .sw {
+    aspect-ratio: 1; border-radius: 11px; cursor: pointer;
+    border: 2px solid transparent;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.4), 0 4px 10px rgba(0,0,0,.4);
+    position: relative; transition: transform .12s;
+  }
+  .palettes .sw::after {
+    content:""; position:absolute; inset:0; border-radius:9px;
+    background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 50%);
+  }
+  .palettes .sw:hover { transform: translateY(-2px); }
+  .palettes .sw.active { border-color: #fff; }
+
+  .hint { color: var(--muted); font-size: 12px; margin-top: 14px; line-height: 1.5; }
+  .divider { height: 1px; background: rgba(255,255,255,0.08); margin: 22px 0; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 40px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brandmark"></div>
+      <h1>Glint</h1>
+    </header>
+    <p class="tagline">Type an app name. Get a glossy, App-Store-ready icon — generated purely from the name, no AI.</p>
+
+    <div class="layout">
+      <!-- STAGE -->
+      <section class="stage">
+        <div class="icon-shell">
+          <div id="mainIcon"></div>
+        </div>
+        <div class="name-echo" id="nameEcho">Your App</div>
+        <div class="name-sub" id="nameSub">deterministic seed · style 1</div>
+
+        <div class="sizes" id="sizes"></div>
+      </section>
+
+      <!-- CONTROLS -->
+      <aside class="controls">
+        <label class="field">
+          <span class="lbl">App name</span>
+          <input id="nameInput" type="text" value="Your App" autocomplete="off" spellcheck="false" placeholder="e.g. Pulse, Nimbus, Forge…" />
+        </label>
+
+        <label class="field">
+          <span class="lbl">Shape</span>
+          <div class="seg" id="shapeSeg">
+            <button data-shape="squircle" class="active">Squircle</button>
+            <button data-shape="rounded">Rounded</button>
+            <button data-shape="circle">Circle</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="lbl">Symbol</span>
+          <div class="seg" id="glyphSeg">
+            <button data-glyph="icon" class="active">Icon</button>
+            <button data-glyph="mono">Monogram</button>
+            <button data-glyph="duo">Two letters</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="lbl">Finish</span>
+          <div class="seg" id="finishSeg">
+            <button data-finish="glossy" class="active">Glossy</button>
+            <button data-finish="matte">Matte</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="lbl">Palette</span>
+          <div class="palettes" id="palettes"></div>
+        </label>
+
+        <div class="divider"></div>
+
+        <div class="row-btns">
+          <button class="btn ghost" id="shuffleBtn">↻ Shuffle</button>
+          <button class="btn primary" id="downloadBtn">↓ Download PNG</button>
+        </div>
+        <p class="hint">Same name always makes the same icon. Shuffle nudges the seed for fresh variations. Download exports a crisp 1024×1024 PNG.</p>
+      </aside>
+    </div>
+
+    <footer>Glint · pure-code icon generation · everything runs locally in your browser</footer>
+  </div>
+
+<script>
+/* ----------------------------------------------------------------------------
+   GLINT — deterministic glossy app-icon generator
+   No AI, no network. The icon is a pure function of (name, seed, options).
+---------------------------------------------------------------------------- */
+
+// --- hashing -----------------------------------------------------------------
+function hashStr(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+// small seeded PRNG (mulberry32)
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// --- curated palettes (deep -> light, gives the gradient depth) --------------
+const PALETTES = [
+  ["#FF8A3D", "#FF3D77"], // sunset
+  ["#7C5CFF", "#3D8BFF"], // indigo
+  ["#16D6A4", "#0FA3B1"], // teal
+  ["#FF5F6D", "#FFC371"], // coral
+  ["#5D7BF6", "#2A3FA8"], // royal
+  ["#34E1B8", "#3DB6FF"], // mint sky
+  ["#F857A6", "#A23BFF"], // magenta
+  ["#FFB13D", "#FF6A3D"], // amber
+  ["#2BD2FF", "#2A5BFF"], // azure
+  ["#A8FF53", "#22B36B"], // lime
+  ["#FF6FB5", "#5B6CFF"], // candy
+  ["#1FD1B8", "#0E6BA8"], // ocean
+];
+
+const STATE = {
+  name: "Your App",
+  seedNudge: 0,
+  shape: "squircle",
+  glyph: "icon",
+  finish: "glossy",
+  paletteOverride: null, // index or null = auto from name
+};
+
+// --- helpers -----------------------------------------------------------------
+function initials(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "A";
+  if (words.length === 1) return words[0].slice(0, 1).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+function twoLetters(name) {
+  const clean = name.trim().replace(/\s+/g, "");
+  if (clean.length === 0) return "AA";
+  if (clean.length === 1) return (clean[0] + clean[0]).toUpperCase();
+  return (clean[0] + clean[1]).toUpperCase();
+}
+
+function shadeColor(hex, amt) {
+  // amt in [-1,1]; positive lightens
+  let c = hex.replace("#", "");
+  let r = parseInt(c.slice(0, 2), 16);
+  let g = parseInt(c.slice(2, 4), 16);
+  let b = parseInt(c.slice(4, 6), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v + (amt > 0 ? (255 - v) * amt : v * amt))));
+  return "#" + [f(r), f(g), f(b)].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+// rounded-rect path using a superellipse-ish squircle for the "squircle" shape
+function squirclePath(size, n) {
+  // superellipse |x/a|^n + |y/a|^n = 1, sampled
+  const a = size / 2;
+  const cx = a, cy = a;
+  const pts = [];
+  const steps = 72;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * Math.PI * 2;
+    const ct = Math.cos(t), st = Math.sin(t);
+    const x = cx + Math.sign(ct) * a * Math.pow(Math.abs(ct), 2 / n);
+    const y = cy + Math.sign(st) * a * Math.pow(Math.abs(st), 2 / n);
+    pts.push([x, y]);
+  }
+  return "M" + pts.map((p) => p[0].toFixed(2) + "," + p[1].toFixed(2)).join(" L") + " Z";
+}
+
+// --- icon library ------------------------------------------------------------
+// Each icon is authored in a 24x24 box. White stroke (sw=2) or white fill.
+// `keys` are substrings that map a name to this icon semantically.
+const ICONS = [
+  { name: "pulse", keys: ["pulse", "beat", "cardio", "ecg", "health", "vital", "fit", "rhythm"],
+    body: `<polyline points="2,12 7.5,12 10,5 13.5,19 16,12 22,12" fill="none" stroke="#fff" stroke-width="2.2"/>` },
+  { name: "heart", keys: ["heart", "love", "like", "date", "match", "care", "crush", "valentine"],
+    body: `<path d="M12 20.5 C12 20.5 3.5 14.5 3.5 8.6 C3.5 5.4 6 3 9 3 C10.7 3 12 4 12 5.5 C12 4 13.3 3 15 3 C18 3 20.5 5.4 20.5 8.6 C20.5 14.5 12 20.5 12 20.5 Z" fill="#fff"/>` },
+  { name: "bolt", keys: ["bolt", "flash", "volt", "zap", "power", "charge", "energy", "electr", "spark", "turbo", "quick", "rapid"],
+    body: `<polygon points="13,2 4,13.5 11,13.5 10,22 20,9.5 13,9.5" fill="#fff"/>` },
+  { name: "flame", keys: ["forge", "fire", "flame", "burn", "heat", "ember", "blaze", "ignite", "torch"],
+    body: `<path d="M12 2 C12 2 6.5 6.8 6.5 13 a5.5 5.5 0 0 0 11 0 c0-2.2-1.3-3.7-1.3-3.7 a2.8 2.8 0 0 1-2.5 2.3 C13.4 8.5 13.8 4.8 12 2 Z" fill="#fff"/>` },
+  { name: "droplet", keys: ["drop", "water", "aqua", "liquid", "rain", "hydro", "flow", "splash"],
+    body: `<path d="M12 2.5 C12 2.5 4.8 10.5 4.8 15.2 a7.2 7.2 0 0 0 14.4 0 C19.2 10.5 12 2.5 12 2.5 Z" fill="#fff"/>` },
+  { name: "star", keys: ["star", "nova", "stellar", "shine", "favorite", "rate", "wish", "lucky"],
+    body: `<polygon points="12,2 14.53,8.52 21.51,8.91 16.09,13.33 17.88,20.09 12,16.3 6.12,20.09 7.91,13.33 2.49,8.91 9.47,8.52" fill="#fff"/>` },
+  { name: "moon", keys: ["moon", "luna", "night", "sleep", "dream", "calm", "rest", "zen", "dusk"],
+    body: `<path d="M20.5 13.2 A8.6 8.6 0 1 1 10.8 3.5 A6.9 6.9 0 0 0 20.5 13.2 Z" fill="#fff"/>` },
+  { name: "sun", keys: ["sun", "solar", "dawn", "bright", "sunny", "summer", "glow", "shine2"],
+    body: `<circle cx="12" cy="12" r="4.4" fill="none" stroke="#fff" stroke-width="2"/>
+      <g stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <line x1="12" y1="1.8" x2="12" y2="4.4"/><line x1="12" y1="19.6" x2="12" y2="22.2"/>
+        <line x1="1.8" y1="12" x2="4.4" y2="12"/><line x1="19.6" y1="12" x2="22.2" y2="12"/>
+        <line x1="4.7" y1="4.7" x2="6.6" y2="6.6"/><line x1="17.4" y1="17.4" x2="19.3" y2="19.3"/>
+        <line x1="4.7" y1="19.3" x2="6.6" y2="17.4"/><line x1="17.4" y1="6.6" x2="19.3" y2="4.7"/>
+      </g>` },
+  { name: "cloud", keys: ["cloud", "nimbus", "sky", "fog", "mist", "vapor", "storm", "weather", "haze"],
+    body: `<path d="M6.8 19 A4.6 4.6 0 0 1 6.6 9.9 A6 6 0 0 1 18 9.3 A4 4 0 0 1 17.6 19 Z" fill="#fff"/>` },
+  { name: "leaf", keys: ["leaf", "plant", "grow", "green", "eco", "nature", "bloom", "seed", "garden", "sprout", "organic", "botan"],
+    body: `<path d="M4 20 C4 9 11 4 20 4 C20 15 13 20 4 20 Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M4.5 19.5 C8 15 12.5 10.5 18 7" fill="none" stroke="#fff" stroke-width="2"/>` },
+  { name: "rocket", keys: ["rocket", "launch", "boost", "blast", "space", "orbit", "mission", "startup", "ship", "ascend", "lift"],
+    body: `<path d="M12 2 C15.6 4.2 17 8.2 17 12.3 L14.3 15 H9.7 L7 12.3 C7 8.2 8.4 4.2 12 2 Z" fill="#fff"/>
+      <path d="M9.7 15 L6.6 18.3 L9.7 17.2 Z M14.3 15 L17.4 18.3 L14.3 17.2 Z" fill="#fff"/>
+      <path d="M10.4 17.2 L12 21.4 L13.6 17.2 Z" fill="#fff" fill-opacity="0.8"/>` },
+  { name: "compass", keys: ["compass", "explore", "journey", "quest", "navigate", "adventure", "trek", "roam", "wander", "guide"],
+    body: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="#fff" stroke-width="2"/>
+      <polygon points="16.6,7.4 11,11 7.4,16.6 13,13" fill="#fff"/>` },
+  { name: "globe", keys: ["globe", "world", "earth", "global", "atlas", "planet", "geo", "travel", "trip", "inter"],
+    body: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="#fff" stroke-width="2"/>
+      <ellipse cx="12" cy="12" rx="4" ry="9.4" fill="none" stroke="#fff" stroke-width="2"/>
+      <line x1="2.6" y1="12" x2="21.4" y2="12" stroke="#fff" stroke-width="2"/>` },
+  { name: "play", keys: ["play", "video", "film", "movie", "stream", "reel", "watch", "tube", "clip", "media", "vid"],
+    body: `<path d="M8 5.2 V18.8 L19.2 12 Z" fill="#fff"/>` },
+  { name: "chat", keys: ["chat", "talk", "message", "msg", "convo", "reply", "comment", "social", "speak", "voice"],
+    body: `<path d="M4.5 5 H19.5 a1.6 1.6 0 0 1 1.6 1.6 V15 a1.6 1.6 0 0 1-1.6 1.6 H10 L5.5 20.6 V16.6 H4.5 A1.6 1.6 0 0 1 2.9 15 V6.6 A1.6 1.6 0 0 1 4.5 5 Z" fill="#fff"/>` },
+  { name: "bell", keys: ["bell", "alert", "notify", "ring", "alarm", "remind", "ping", "buzz"],
+    body: `<path d="M18 16.4 H6 a0.6 0.6 0 0 1-.45-1 C6.5 14.3 7 13 7 11 a5 5 0 0 1 10 0 c0 2 .5 3.3 1.45 4.4 a0.6 0.6 0 0 1-.45 1 Z" fill="#fff"/>
+      <path d="M9.8 19 a2.2 2.2 0 0 0 4.4 0" fill="none" stroke="#fff" stroke-width="2"/>` },
+  { name: "shield", keys: ["shield", "secure", "guard", "safe", "protect", "defend", "lock", "vault", "trust", "privacy", "armor"],
+    body: `<path d="M12 2.3 L20 5.4 V11 C20 16.2 16.5 19.8 12 21.7 C7.5 19.8 4 16.2 4 11 V5.4 Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M8.6 12 L11 14.4 L15.4 9.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { name: "pin", keys: ["pin", "place", "local", "near", "spot", "here", "find", "locate", "where", "map", "loc"],
+    body: `<path d="M12 21.5 C12 21.5 5 14.5 5 9 a7 7 0 0 1 14 0 C19 14.5 12 21.5 12 21.5 Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="12" cy="9" r="2.6" fill="#fff"/>` },
+  { name: "diamond", keys: ["diamond", "gem", "luxe", "premium", "crystal", "jewel", "prime", "elite", "lux", "rare"],
+    body: `<polygon points="12,2.3 21.7,12 12,21.7 2.3,12" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="6.5" y1="9.5" x2="17.5" y2="9.5" stroke="#fff" stroke-width="1.6"/>
+      <line x1="12" y1="2.3" x2="9" y2="9.5" stroke="#fff" stroke-width="1.6"/>
+      <line x1="12" y1="2.3" x2="15" y2="9.5" stroke="#fff" stroke-width="1.6"/>
+      <line x1="9" y1="9.5" x2="12" y2="21.7" stroke="#fff" stroke-width="1.6"/>
+      <line x1="15" y1="9.5" x2="12" y2="21.7" stroke="#fff" stroke-width="1.6"/>` },
+  { name: "hexagon", keys: ["hex", "block", "cube", "node", "mesh", "stack", "tile", "chain", "crypto", "token"],
+    body: `<polygon points="12,2 20.66,7 20.66,17 12,22 3.34,17 3.34,7" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>` },
+  { name: "equalizer", keys: ["sound", "audio", "music", "tune", "song", "sonic", "echo", "bass", "mix", "dj", "radio", "podcast", "beat2"],
+    body: `<rect x="3.5" y="9" width="3" height="11" rx="1.5" fill="#fff"/>
+      <rect x="8.5" y="4.5" width="3" height="15.5" rx="1.5" fill="#fff"/>
+      <rect x="13.5" y="11" width="3" height="9" rx="1.5" fill="#fff"/>
+      <rect x="18.5" y="7" width="3" height="13" rx="1.5" fill="#fff"/>` },
+  { name: "music", keys: ["note", "melody", "harmon", "compose", "anthem", "lyric", "choir"],
+    body: `<path d="M9 18 V6 L19 4 V16" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="6.5" cy="18" r="2.6" fill="#fff"/><circle cx="16.5" cy="16" r="2.6" fill="#fff"/>` },
+  { name: "mountain", keys: ["mountain", "peak", "summit", "climb", "everest", "alps", "ridge", "hike", "apex", "altitude"],
+    body: `<path d="M2.5 19.5 L9.5 7 L13 13 L16.5 8 L21.5 19.5 Z" fill="#fff"/>` },
+  { name: "grid", keys: ["dash", "board", "grid", "hub", "suite", "panel", "home", "studio", "deck", "kit", "space2"],
+    body: `<rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="#fff"/>
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="#fff"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="#fff" fill-opacity="0.75"/>
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="#fff"/>` },
+  { name: "target", keys: ["target", "aim", "goal", "focus", "hit", "bull", "precise", "scope", "track"],
+    body: `<circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/>
+      <circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2"/>
+      <circle cx="12" cy="12" r="1.7" fill="#fff"/>` },
+  { name: "atom", keys: ["atom", "lab", "science", "react", "core", "quantum", "nano", "molecule", "chem", "physic", "neuro"],
+    body: `<circle cx="12" cy="12" r="2" fill="#fff"/>
+      <g fill="none" stroke="#fff" stroke-width="2">
+        <ellipse cx="12" cy="12" rx="9.2" ry="3.6"/>
+        <ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(60 12 12)"/>
+        <ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(120 12 12)"/>
+      </g>` },
+  { name: "camera", keys: ["cam", "photo", "snap", "lens", "capture", "shot", "pic", "image", "gram", "shutter"],
+    body: `<path d="M3 8.6 a1.6 1.6 0 0 1 1.6-1.6 H7 L8.3 5 H15.7 L17 7 H19.4 A1.6 1.6 0 0 1 21 8.6 V18 A1.6 1.6 0 0 1 19.4 19.6 H4.6 A1.6 1.6 0 0 1 3 18 Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="12" cy="13" r="3.6" fill="none" stroke="#fff" stroke-width="2"/>` },
+  { name: "wave", keys: ["wave", "ocean", "surf", "sea", "tide", "frequency", "signal", "marine2", "ripple", "current"],
+    body: `<path d="M2 13 C4 8 6 8 8 13 C10 18 12 18 14 13 C16 8 18 8 20 13 C21 15.5 22 15.5 22 15.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>` },
+  { name: "anchor", keys: ["anchor", "port", "harbor", "marine", "boat", "sail", "nautical", "dock", "fleet"],
+    body: `<circle cx="12" cy="5" r="2.3" fill="none" stroke="#fff" stroke-width="2"/>
+      <line x1="12" y1="7.3" x2="12" y2="20.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <line x1="8" y1="11" x2="16" y2="11" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M4.5 13.5 a7.5 7.5 0 0 0 15 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` },
+  { name: "infinity", keys: ["infinity", "loop", "forever", "endless", "cycle", "eternal", "always", "infinite"],
+    body: `<path d="M12 12 C10 9.33 8 8 6 8 a4 4 0 1 0 0 8 c2 0 4-1.33 6-4 Z M12 12 c2 2.67 4 4 6 4 a4 4 0 0 0 0-8 c-2 0-4 1.33-6 4 Z" fill="none" stroke="#fff" stroke-width="2"/>` },
+  { name: "bookmark", keys: ["book", "read", "story", "library", "note", "journal", "page", "learn", "edu", "study"],
+    body: `<path d="M6 3.5 H18 a0.5 0.5 0 0 1 .5 .5 V20.5 L12 16 L5.5 20.5 V4 a0.5 0.5 0 0 1 .5-.5 Z" fill="#fff"/>` },
+  { name: "bag", keys: ["shop", "store", "buy", "cart", "market", "retail", "commerce", "sale", "deal", "pay"],
+    body: `<path d="M5.5 8 H18.5 L19.6 20.5 a1 1 0 0 1-1 1.1 H5.4 a1 1 0 0 1-1-1.1 Z" fill="#fff"/>
+      <path d="M8.5 9.5 V7 a3.5 3.5 0 0 1 7 0 V9.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` },
+];
+
+// build a quick keyword -> index lookup (first match wins, scanned in array order)
+function pickIcon(name, seedNudge) {
+  const lname = (name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  let base = null;
+  for (let i = 0; i < ICONS.length; i++) {
+    if (ICONS[i].keys.some((k) => k.length > 2 && lname.includes(k.replace(/[0-9]/g, "")))) {
+      base = i; break;
+    }
+  }
+  if (base == null) base = hashStr(lname || "app") % ICONS.length;
+  const len = ICONS.length;
+  const idx = (((base + (seedNudge || 0)) % len) + len) % len;
+  return { index: idx, name: ICONS[idx].name, semantic: base != null && (seedNudge || 0) === 0 };
+}
+
+// --- main SVG builder --------------------------------------------------------
+function buildIconSVG(opts) {
+  const { name, seedNudge, shape, glyph, finish, paletteOverride, size = 512 } = opts;
+  const seed = hashStr(name.toLowerCase() || "app") + seedNudge * 2654435761;
+  const rand = rng(seed);
+
+  // palette
+  let palIndex = paletteOverride;
+  if (palIndex == null) palIndex = seed % PALETTES.length;
+  const [c1, c2] = PALETTES[palIndex % PALETTES.length];
+
+  // gradient angle from seed
+  const angle = Math.floor(rand() * 4) * 45 + 90; // 90,135,180,225-ish (top-down bias)
+  const rad = (angle * Math.PI) / 180;
+  const x2 = (0.5 + Math.cos(rad) * 0.5).toFixed(3);
+  const y2 = (0.5 + Math.sin(rad) * 0.5).toFixed(3);
+
+  const topColor = shadeColor(c1, 0.12);
+  const botColor = shadeColor(c2, -0.12);
+
+  const uid = "g" + (seed % 100000) + "_" + size;
+
+  // clip shape
+  let clipPath;
+  if (shape === "circle") {
+    clipPath = `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/>`;
+  } else if (shape === "rounded") {
+    const r = size * 0.16;
+    clipPath = `<rect x="0" y="0" width="${size}" height="${size}" rx="${r}"/>`;
+  } else {
+    clipPath = `<path d="${squirclePath(size, 4.2)}"/>`;
+  }
+
+  // symbol
+  let symbol = "";
+  const fontSize = glyph === "duo" ? size * 0.4 : size * 0.5;
+  const fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif";
+  if (glyph === "icon") {
+    const pick = pickIcon(name, seedNudge);
+    const glyphSize = size * 0.52;
+    const sc = glyphSize / 24;
+    const off = (size - glyphSize) / 2;
+    symbol = `<g transform="translate(${off.toFixed(2)},${off.toFixed(2)}) scale(${sc.toFixed(4)})"
+                 stroke-linecap="round" stroke-linejoin="round" fill-opacity="0.98">${ICONS[pick.index].body}</g>`;
+  } else {
+    const text = glyph === "duo" ? twoLetters(name) : initials(name);
+    symbol = `
+      <text x="50%" y="50%" dy="0.02em" text-anchor="middle" dominant-baseline="central"
+            font-family="${fontFamily}" font-size="${fontSize}" font-weight="700"
+            fill="#ffffff" fill-opacity="0.97"
+            style="letter-spacing:-0.03em">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`;
+  }
+
+  // gloss overlay (the classic top sheen) — only when glossy
+  const gloss = finish === "glossy" ? `
+    <path d="M0,0 H${size} V${size * 0.52}
+             C ${size * 0.72},${size * 0.40} ${size * 0.28},${size * 0.40} 0,${size * 0.52} Z"
+          fill="url(#${uid}_sheen)"/>
+    <rect x="0" y="0" width="${size}" height="${size}" fill="url(#${uid}_radial)"/>
+  ` : `
+    <rect x="0" y="0" width="${size}" height="${size}" fill="url(#${uid}_softtop)"/>
+  `;
+
+  // edge highlight + inner shadow for depth
+  const edge = `
+    <use href="#${uid}_shape" fill="none" stroke="#ffffff" stroke-opacity="${finish === 'glossy' ? 0.35 : 0.22}" stroke-width="${size * 0.012}"/>
+  `;
+
+  return `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+  <defs>
+    <linearGradient id="${uid}_bg" x1="0.5" y1="0" x2="${x2}" y2="${y2}">
+      <stop offset="0" stop-color="${topColor}"/>
+      <stop offset="1" stop-color="${botColor}"/>
+    </linearGradient>
+    <linearGradient id="${uid}_sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="${uid}_softtop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="${uid}_radial" cx="0.32" cy="0.18" r="0.9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="${uid}_innershadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feOffset dx="0" dy="${size * 0.02}"/>
+      <feGaussianBlur stdDeviation="${size * 0.03}" result="o"/>
+      <feComposite in="SourceGraphic" in2="o" operator="over"/>
+    </filter>
+    <filter id="${uid}_gsh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="${size * 0.012}" stdDeviation="${size * 0.012}" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="${uid}_clip">${clipPath}</clipPath>
+    <g id="${uid}_shape">${clipPath}</g>
+  </defs>
+
+  <g clip-path="url(#${uid}_clip)">
+    <rect x="0" y="0" width="${size}" height="${size}" fill="url(#${uid}_bg)"/>
+    ${gloss}
+    <g filter="url(#${uid}_gsh)">${symbol}</g>
+  </g>
+  ${edge}
+</svg>`.trim();
+}
+
+// --- rendering ---------------------------------------------------------------
+function currentOpts(size) {
+  return {
+    name: STATE.name || "App",
+    seedNudge: STATE.seedNudge,
+    shape: STATE.shape,
+    glyph: STATE.glyph,
+    finish: STATE.finish,
+    paletteOverride: STATE.paletteOverride,
+    size: size || 512,
+  };
+}
+
+function render() {
+  document.getElementById("mainIcon").innerHTML = buildIconSVG(currentOpts(512));
+
+  // size strip
+  const sizesEl = document.getElementById("sizes");
+  const specs = [
+    { px: 96, label: "Large" },
+    { px: 60, label: "Home" },
+    { px: 40, label: "Spotlight" },
+    { px: 24, label: "Notification" },
+  ];
+  sizesEl.innerHTML = specs.map((s) => {
+    const svg = buildIconSVG(currentOpts(s.px)).replace("<svg ", `<svg style="width:${s.px}px;height:${s.px}px;" `);
+    return `<div class="s">${svg}<span>${s.px}px</span></div>`;
+  }).join("");
+
+  document.getElementById("nameEcho").textContent = STATE.name || "App";
+  const palIndex = STATE.paletteOverride != null ? STATE.paletteOverride
+    : (hashStr((STATE.name || "app").toLowerCase()) + STATE.seedNudge * 2654435761) % PALETTES.length;
+  let glyphLabel = STATE.glyph;
+  if (STATE.glyph === "icon") {
+    const pick = pickIcon(STATE.name, STATE.seedNudge);
+    glyphLabel = pick.semantic ? `${pick.name} icon` : `${pick.name} icon`;
+  } else if (STATE.glyph === "mono") glyphLabel = "monogram";
+  else if (STATE.glyph === "duo") glyphLabel = "two letters";
+  document.getElementById("nameSub").textContent =
+    `${STATE.shape} · ${glyphLabel} · ${STATE.finish} · palette ${(palIndex % PALETTES.length) + 1}`;
+
+  // highlight active palette swatch
+  document.querySelectorAll("#palettes .sw").forEach((el, i) => {
+    el.classList.toggle("active", STATE.paletteOverride === i);
+  });
+}
+
+// --- palette swatches --------------------------------------------------------
+function buildPalettes() {
+  const el = document.getElementById("palettes");
+  el.innerHTML = PALETTES.map((p, i) =>
+    `<div class="sw" data-pal="${i}" title="Palette ${i + 1}"
+          style="background:linear-gradient(160deg, ${shadeColor(p[0], 0.1)}, ${shadeColor(p[1], -0.1)})"></div>`
+  ).join("");
+  el.querySelectorAll(".sw").forEach((sw) => {
+    sw.addEventListener("click", () => {
+      const i = +sw.dataset.pal;
+      STATE.paletteOverride = STATE.paletteOverride === i ? null : i;
+      render();
+    });
+  });
+}
+
+// --- segmented controls ------------------------------------------------------
+function wireSeg(id, key) {
+  const seg = document.getElementById(id);
+  seg.querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => {
+      seg.querySelectorAll("button").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      STATE[key] = b.dataset[Object.keys(b.dataset)[0]];
+      render();
+    });
+  });
+}
+
+// --- download (rasterize SVG -> PNG at 1024) ---------------------------------
+function downloadPNG() {
+  const size = 1024;
+  const svg = buildIconSVG(currentOpts(size));
+  const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, size, size);
+    URL.revokeObjectURL(url);
+    canvas.toBlob((png) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(png);
+      a.download = (STATE.name || "icon").replace(/\s+/g, "-").toLowerCase() + "-icon.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  };
+  img.src = url;
+}
+
+// --- wire up -----------------------------------------------------------------
+const nameInput = document.getElementById("nameInput");
+nameInput.addEventListener("input", () => {
+  STATE.name = nameInput.value;
+  STATE.seedNudge = 0;          // start each new name at its canonical (semantic) icon
+  STATE.paletteOverride = null; // let name drive palette again on retype
+  render();
+});
+
+wireSeg("shapeSeg", "shape");
+wireSeg("glyphSeg", "glyph");
+wireSeg("finishSeg", "finish");
+
+document.getElementById("shuffleBtn").addEventListener("click", () => {
+  STATE.seedNudge++;
+  STATE.paletteOverride = null;
+  render();
+});
+document.getElementById("downloadBtn").addEventListener("click", downloadPNG);
+
+buildPalettes();
+render();
+</script>
+</body>
+</html>
